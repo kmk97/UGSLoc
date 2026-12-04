@@ -46,60 +46,30 @@ cd ../submodules/simple-knn && pip install -e .
 
 ### Pretrained Gaussian maps, uncertainty fields, and appearance models
 
-This repo contains **code and coarse pose priors**. Pretrained Hessian/uncertainty tensors are available in the [Google Drive release folder](https://drive.google.com/drive/folders/1_7daT3OYKmLtfv0BYqx84a308MDFmGwD).
+Cambridge Landmarks: KingsCollege, OldHospital, ShopFacade, and StMarysChurch.
 
-| Dataset | Download | Scenes | Archive size |
-|---|---|---:|---:|
-| Cambridge Landmarks | [Hessian assets (.zip)](https://drive.google.com/file/d/14ObuYMT6QUTFqwu3lpiQGYr4XbBTRJov/view?usp=drivesdk) | 4 | 76.94 MB |
-| 7-Scenes | — | 7 | 30.75 MB |
+| Asset | Download |
+|---|---|
+| Gaussian maps + MLPs | [ZIP](https://github.com/kmk97/UGSLoc/releases/download/cambridge-maps-v1/UGSLoc_Maps_Cambridge.zip) |
+| Hessian tensors | [ZIP](https://drive.google.com/file/d/14ObuYMT6QUTFqwu3lpiQGYr4XbBTRJov/view?usp=drivesdk) |
+| Appearance models | [ZIP](https://github.com/kmk97/UGSLoc/releases/download/cambridge-appearance-v1/UGSLoc_Appearance_Cambridge.zip) |
 
-Extract the relevant archive and copy each scene's `hessian_color_semantic.pt` (Cambridge) or `hessian_color2.pt` (7-Scenes) into the corresponding Gaussian model root passed with `-m`. Each archive includes placement instructions, a tensor manifest, and `SHA256SUMS`.
-
-These tensors must be used with their corresponding pretrained Gaussian maps: they are indexed by Gaussian ordering and are not interchangeable with an independently trained map of the same scene. The Hessian archives contain **Hessian/uncertainty tensors only**; Gaussian maps, scaffold MLPs, appearance models, raw datasets, and generation code are not included.
-
-Download and place them following the layout below:
-
-```
-/path/to/data/
-├── cambridge/
-│   ├── KingsCollege/
-│   ├── ShopFacade/
-│   ├── OldHospital/
-│   └── StMarysChurch/
-└── 7scenes/
-    ├── scene_chess/train/output/
-    ├── scene_fire/train/output/
-    └── ...
-```
-
-Each Gaussian map directory should contain:
-
-```
-{gaussian_model}/
-  point_cloud/iteration_30000/point_cloud.ply
-  color_mlp.pt / cov_mlp.pt / opacity_mlp.pt   # scaffold MLPs
-  hessian_color_semantic.pt                     # Cambridge (or hessian_color2.pt for 7-Scenes)
-```
-
-For Cambridge appearance color correction, download the [appearance checkpoints (.zip)](https://github.com/kmk97/UGSLoc/releases/download/cambridge-appearance-v1/UGSLoc_Appearance_Cambridge.zip) from the [GitHub Release](https://github.com/kmk97/UGSLoc/releases/tag/cambridge-appearance-v1). It includes the 30,000-iteration checkpoints for all four scenes, usage instructions, and SHA256 checksums.
-
-Extract the archive from the repository root:
-
-```bash
-unzip UGSLoc_Appearance_Cambridge.zip -d ugsLoc/
-```
-
-The extracted layout is:
+Extract the maps and place each scene's `hessian_color_semantic.pt` in the corresponding scene root:
 
 ```text
-ugsLoc/paper_models/
-  KingsCollege/030000.tar
-  OldHospital/030000.tar
-  ShopFacade/030000.tar
-  StMarysChurch/030000.tar
+cambridge/{Scene}/
+  cfg_args
+  hessian_color_semantic.pt
+  point_cloud/iteration_30000/
+    point_cloud.ply
+    color_mlp.pt
+    cov_mlp.pt
+    opacity_mlp.pt
 ```
 
-When running localization from `ugsLoc/`, set `--ft_path ./paper_models/`. Keep the trailing `/`, because the loader appends `{scene_name}/030000.tar` to this path.
+Pass the scene dataset to `-s` and the extracted map directory to `-m`.
+
+For appearance models, extract the ZIP into `ugsLoc/` and pass `--ft_path ./paper_models/` when running from `ugsLoc/`. Keep the trailing `/`.
 
 Coarse pose priors for multiple estimators are **included** in this repo:
 
@@ -159,15 +129,13 @@ Scenes: `chess`, `fire`, `heads`, `office`, `pumpkin`, `redkitchen`, `stairs`.
 ### Cambridge Landmarks
 
 
-For Cambridge, `-s` and `-m` typically point to the **same scene root**:
+For Cambridge, `-s` points to the scene dataset. Set `-m` to the extracted Gaussian map directory, such as `/path/to/cambridge/KingsCollege`.
 
 ```
 /path/to/KingsCollege/
   processed/                  # images (test split)
   sparse/0/                   # COLMAP cameras.bin, images.bin
   dataset_test.txt
-  point_cloud/iteration_30000/
-  hessian_color_semantic.pt
 ```
 
 Scenes used in paper eval: `KingsCollege`, `ShopFacade`, `OldHospital`, `StMarysChurch`.
@@ -189,7 +157,7 @@ Or run a single scene:
 cd ugsLoc
 python loc.py --dataset cambridge \
   -s /path/to/scene/KingsCollege \
-  -m /path/to/scene/KingsCollege \
+  -m /path/to/cambridge/KingsCollege \
   --scene_name KingsCollege \
   --ft_path ./paper_models/
 ```
