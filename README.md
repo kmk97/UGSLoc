@@ -55,7 +55,7 @@ This repo contains **code and coarse pose priors**. Pretrained Hessian/uncertain
 
 Extract the relevant archive and copy each scene's `hessian_color_semantic.pt` (Cambridge) or `hessian_color2.pt` (7-Scenes) into the corresponding Gaussian model root passed with `-m`. Each archive includes placement instructions, a tensor manifest, and `SHA256SUMS`.
 
-These tensors must be used with their corresponding pretrained Gaussian maps: they are indexed by Gaussian ordering and are not interchangeable with an independently trained map of the same scene. The archives contain **Hessian/uncertainty tensors only**; Gaussian maps, scaffold MLPs, appearance models, raw datasets, and generation code are not included.
+These tensors must be used with their corresponding pretrained Gaussian maps: they are indexed by Gaussian ordering and are not interchangeable with an independently trained map of the same scene. The Hessian archives contain **Hessian/uncertainty tensors only**; Gaussian maps, scaffold MLPs, appearance models, raw datasets, and generation code are not included.
 
 Download and place them following the layout below:
 
@@ -81,14 +81,25 @@ Each Gaussian map directory should contain:
   hessian_color_semantic.pt                     # Cambridge (or hessian_color2.pt for 7-Scenes)
 ```
 
-For Cambridge appearance color correction, download ACT/NeRF weights and set `--ft_path`:
+For Cambridge appearance color correction, download the [appearance checkpoints (.zip)](https://github.com/kmk97/UGSLoc/releases/download/cambridge-appearance-v1/UGSLoc_Appearance_Cambridge.zip) from the [GitHub Release](https://github.com/kmk97/UGSLoc/releases/tag/cambridge-appearance-v1). It includes the 30,000-iteration checkpoints for all four scenes, usage instructions, and SHA256 checksums.
 
+Extract the archive from the repository root:
+
+```bash
+unzip UGSLoc_Appearance_Cambridge.zip -d ugsLoc/
 ```
-/path/to/appearance_models/
-  KingsCollege/
-  ShopFacade/
-  ...
+
+The extracted layout is:
+
+```text
+ugsLoc/paper_models/
+  KingsCollege/030000.tar
+  OldHospital/030000.tar
+  ShopFacade/030000.tar
+  StMarysChurch/030000.tar
 ```
+
+When running localization from `ugsLoc/`, set `--ft_path ./paper_models/`. Keep the trailing `/`, because the loader appends `{scene_name}/030000.tar` to this path.
 
 Coarse pose priors for multiple estimators are **included** in this repo:
 
@@ -179,7 +190,8 @@ cd ugsLoc
 python loc.py --dataset cambridge \
   -s /path/to/scene/KingsCollege \
   -m /path/to/scene/KingsCollege \
-  --scene_name KingsCollege
+  --scene_name KingsCollege \
+  --ft_path ./paper_models/
 ```
 
 ### 7-Scenes
